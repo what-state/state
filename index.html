@@ -30,7 +30,7 @@
       padding: 20px;
       background-color: #ffffff;
       border-radius: 28px;
-      box-shadow: 
+      box-shadow:
         0 14px 30px rgba(0, 0, 0, 0.08),
         inset 0 2px 4px rgba(255, 255, 255, 0.8);
     }
@@ -48,7 +48,7 @@
       outline: none;
       overflow: hidden;
       /* 입체감을 위한 하단 그림자 */
-      box-shadow: 
+      box-shadow:
         0 8px 0 #c5ccc5,
         0 12px 16px rgba(0, 0, 0, 0.15);
       transition: transform 0.08s ease, box-shadow 0.08s ease;
@@ -58,7 +58,7 @@
     .keycap:active,
     .keycap.pressed {
       transform: translateY(6px);
-      box-shadow: 
+      box-shadow:
         0 2px 0 #c5ccc5,
         0 4px 6px rgba(0, 0, 0, 0.12);
     }
@@ -121,24 +121,73 @@
       '3': 'sounds/용죽2로5.m4a'
     };
 
-    // 4번 키캡을 눌렀을 때 랜덤으로 재생될 모든 음성 파일 목록
-    // (1~3번 음성과 4번 전용 음성들을 모두 여기에 넣어주세요)
+    // 4번 키캡을 눌렀을 때 랜덤으로 재생될 음성 파일 목록
+    // 여러 개를 넣으려면 아래처럼 쉼표로 구분해 추가하세요.
     const allRandomSounds = [
+      'sounds/용죽2로.m4a',
+      'sounds/우사기2.m4a',
+      'sounds/용죽2로5.m4a',
       'sounds/우사기3.m4a'
     ];
 
     // ==========================================
-    // [동작 로직] 수정하지 않으셔도 됩니다
+    // [키캡 또각 소리 생성기]
+    // ==========================================
+    let audioCtx = null;
+
+    function playKeycapClick() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+
+      const now = audioCtx.currentTime;
+
+      // 눌릴 때 고음역 클릭감
+      const osc1 = audioCtx.createOscillator();
+      const gain1 = audioCtx.createGain();
+      osc1.type = 'triangle';
+      osc1.frequency.setValueAtTime(1600, now);
+      osc1.frequency.exponentialRampToValueAtTime(320, now + 0.025);
+
+      gain1.gain.setValueAtTime(0.35, now);
+      gain1.gain.exponentialRampToValueAtTime(0.001, now + 0.025);
+
+      osc1.connect(gain1);
+      gain1.connect(audioCtx.destination);
+      osc1.start(now);
+      osc1.stop(now + 0.025);
+
+      // 바닥에 닿을 때 저음역 울림
+      const osc2 = audioCtx.createOscillator();
+      const gain2 = audioCtx.createGain();
+      osc2.type = 'sine';
+      osc2.frequency.setValueAtTime(420, now + 0.015);
+      osc2.frequency.exponentialRampToValueAtTime(110, now + 0.055);
+
+      gain2.gain.setValueAtTime(0.4, now + 0.015);
+      gain2.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+
+      osc2.connect(gain2);
+      gain2.connect(audioCtx.destination);
+      osc2.start(now + 0.015);
+      osc2.stop(now + 0.055);
+    }
+
+    // ==========================================
+    // [동작 로직]
     // ==========================================
     let currentAudio = null;
 
     function playSound(src) {
-      // 연속으로 빠르게 누를 때 소리가 겹치지 않고 즉시 새로 재생되도록 처리
+      if (!src) return;
       if (currentAudio) {
         currentAudio.pause();
         currentAudio.currentTime = 0;
       }
-      currentAudio = new Audio(src);
+      currentAudio = new Audio(encodeURI(src));
       currentAudio.play().catch(err => {
         console.error('음성 재생 오류 (파일 경로를 확인하세요):', err);
       });
@@ -146,14 +195,16 @@
 
     document.querySelectorAll('.keycap').forEach(button => {
       button.addEventListener('click', () => {
+        playKeycapClick();
+
         const keyNumber = button.getAttribute('data-key');
 
         if (keyNumber === '4') {
-          // 4번 키캡: 배열에 등록된 모든 음성 중 랜덤으로 1개 선택
-          const randomIndex = Math.floor(Math.random() * allRandomSounds.length);
-          playSound(allRandomSounds[randomIndex]);
+          if (allRandomSounds.length > 0) {
+            const randomIndex = Math.floor(Math.random() * allRandomSounds.length);
+            playSound(allRandomSounds[randomIndex]);
+          }
         } else {
-          // 1~3번 키캡: 지정된 음성 재생
           playSound(fixedSounds[keyNumber]);
         }
       });
@@ -162,4 +213,3 @@
 
 </body>
 </html>
-
