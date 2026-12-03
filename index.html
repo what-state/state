@@ -130,8 +130,8 @@
       'sounds/우사기3.m4a'
     ];
 
-    // ==========================================
-    // [키캡 또각 소리 생성기]
+ // ==========================================
+    // [키캡 경쾌한 또각 소리 생성기]
     // ==========================================
     let audioCtx = null;
 
@@ -145,35 +145,60 @@
 
       const now = audioCtx.currentTime;
 
-      // 눌릴 때 고음역 클릭감
+      // 1. 경쾌한 고음 클릭 ('똑')
       const osc1 = audioCtx.createOscillator();
       const gain1 = audioCtx.createGain();
-      osc1.type = 'triangle';
-      osc1.frequency.setValueAtTime(1600, now);
-      osc1.frequency.exponentialRampToValueAtTime(320, now + 0.025);
+      osc1.type = 'square';
+      osc1.frequency.setValueAtTime(2800, now);
+      osc1.frequency.exponentialRampToValueAtTime(950, now + 0.014);
 
-      gain1.gain.setValueAtTime(0.35, now);
-      gain1.gain.exponentialRampToValueAtTime(0.001, now + 0.025);
+      gain1.gain.setValueAtTime(0.18, now);
+      gain1.gain.exponentialRampToValueAtTime(0.001, now + 0.014);
 
       osc1.connect(gain1);
       gain1.connect(audioCtx.destination);
       osc1.start(now);
-      osc1.stop(now + 0.025);
+      osc1.stop(now + 0.014);
 
-      // 바닥에 닿을 때 저음역 울림
+      // 2. 짧은 마찰 노이즈 ('탁' - 키캡 스위치 접점 느낌)
+      const bufferSize = Math.floor(audioCtx.sampleRate * 0.018);
+      const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+      const data = noiseBuffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.25));
+      }
+
+      const noise = audioCtx.createBufferSource();
+      noise.buffer = noiseBuffer;
+
+      const bandpass = audioCtx.createBiquadFilter();
+      bandpass.type = 'bandpass';
+      bandpass.frequency.setValueAtTime(3400, now);
+      bandpass.Q.setValueAtTime(2.5, now);
+
+      const noiseGain = audioCtx.createGain();
+      noiseGain.gain.setValueAtTime(0.45, now);
+      noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.018);
+
+      noise.connect(bandpass);
+      bandpass.connect(noiseGain);
+      noiseGain.connect(audioCtx.destination);
+      noise.start(now);
+
+      // 3. 가볍게 끊기는 경쾌한 바텀아웃 ('각')
       const osc2 = audioCtx.createOscillator();
       const gain2 = audioCtx.createGain();
-      osc2.type = 'sine';
-      osc2.frequency.setValueAtTime(420, now + 0.015);
-      osc2.frequency.exponentialRampToValueAtTime(110, now + 0.055);
+      osc2.type = 'triangle';
+      osc2.frequency.setValueAtTime(1250, now + 0.012);
+      osc2.frequency.exponentialRampToValueAtTime(420, now + 0.032);
 
-      gain2.gain.setValueAtTime(0.4, now + 0.015);
-      gain2.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+      gain2.gain.setValueAtTime(0.22, now + 0.012);
+      gain2.gain.exponentialRampToValueAtTime(0.001, now + 0.032);
 
       osc2.connect(gain2);
       gain2.connect(audioCtx.destination);
-      osc2.start(now + 0.015);
-      osc2.stop(now + 0.055);
+      osc2.start(now + 0.012);
+      osc2.stop(now + 0.032);
     }
 
     // ==========================================
